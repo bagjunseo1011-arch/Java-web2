@@ -2,6 +2,19 @@
 
 미디어소프트웨어학과 20230990 박준서
 
+## 10주차 - 페이징 + 검색 + 댓글 완료
+
+- [PostRepository.java : JPQL 검색(@Query), 작성자 검색, 내가 쓴 글 페이징](src/main/java/com/example/demo/model/repository/PostRepository.java)
+- [Comment.java](src/main/java/com/example/demo/model/domain/Comment.java) · [CommentRepository.java](src/main/java/com/example/demo/model/repository/CommentRepository.java) · [CommentService.java](src/main/java/com/example/demo/model/service/CommentService.java) · [CommentController.java](src/main/java/com/example/demo/controller/CommentController.java)
+- [sql/10주차_테스트글_105개.sql](sql/10주차_테스트글_105개.sql)
+
+### 10주차 작업 내용
+- 페이징 : `PageRequest.of(page, 10, 최신순)` → `Page` (글 10개 + 전체 개수 SQL 2번). 화면은 1부터, 주소의 page는 0부터
+- 검색 : JPQL `LIKE %:keyword%` + 파라미터 바인딩 → `' OR 1=1 --` 도 그냥 글자 (SQL 인젝션 X). 검색어를 페이지 링크에 붙여 유지
+- 댓글 : 글·작성자 둘 다 `@ManyToOne`(외래 키 2개), `POST /board/{id}/comments`, 삭제는 본인 또는 관리자, PRG(redirect + `#comments`)
+- 삭제 정리 : 글 → 댓글은 `@OneToMany(cascade = REMOVE)`로 함께 삭제, 회원은 글·댓글이 있으면 `existsByAuthor`로 막기 (500 → 안내 메시지 / API 400)
+- 연습문제 ① 내가 쓴 글 페이징 (`/board/my?page=`), ② 검색 범위 선택 : 제목+내용 / 작성자 (`p.author.name LIKE`)
+
 ## 9주차 - 게시판(CRUD) + 본인 확인 완료
 
 글쓰기·목록·상세·수정·삭제를 만들고, 서버에서 "이 글의 작성자가 맞나?"를 확인해 남의 글 수정·삭제를 막았습니다.

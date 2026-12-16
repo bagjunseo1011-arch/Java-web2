@@ -13,7 +13,7 @@
         <link th:href="@{/css/board.css}" rel="stylesheet">
     </head>
     <body>
-        <!-- 화면이 기다리는 값 : posts (글 목록), listTitle (내가 쓴 글일 때 제목) -->
+        <!-- 화면이 기다리는 값 : posts (글 목록), page (페이지 정보), keyword (검색어), type (검색 범위), listTitle·pageUrl (내가 쓴 글) -->
         <header class="board-header">
             <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
@@ -38,17 +38,35 @@
                 </div>
 
                 <div class="board-card">
-                    <p class="text-muted small mb-3">전체 <strong th:text="${#lists.size(posts)}">0</strong>개</p>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <p class="text-muted small mb-0">
+                            <th:block th:if="${!#strings.isEmpty(keyword)}">'<strong th:text="${keyword}">스터디</strong>' 검색 결과 · </th:block>
+                            전체 <strong th:text="${page != null} ? ${page.totalElements} : ${#lists.size(posts)}">0</strong>개
+                            <span th:if="${page != null and page.totalPages > 0}" th:text="|· ${page.number + 1} / ${page.totalPages} 페이지|">· 1 / 1 페이지</span>
+                        </p>
+                        <!-- [10주차] 단계 2 : 검색창 (GET 폼 → /board?keyword=…) — 내가 쓴 글 화면에서는 숨김 -->
+                        <form th:unless="${listTitle}" th:action="@{/board}" method="get" class="d-flex gap-2 search-form">
+                            <!-- [연습문제 ②] 컨트롤러가 type 을 넘기면 검색 범위 선택 상자가 나타난다 -->
+                            <select th:if="${type != null}" name="type" class="form-select form-select-sm">
+                                <option value="all" th:selected="${type == 'all'}">제목+내용</option>
+                                <option value="writer" th:selected="${type == 'writer'}">작성자</option>
+                            </select>
+                            <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}" placeholder="검색어">
+                            <button type="submit" class="btn btn-outline-primary btn-sm-custom"><i class="bi-search"></i></button>
+                        </form>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-hover board-table mb-0">
                             <thead>
                                 <tr><th class="col-num">번호</th><th>제목</th><th class="col-writer">작성자</th><th class="col-date">작성일</th><th class="col-view">조회</th></tr>
                             </thead>
                             <tbody>
-                                <tr th:if="${#lists.isEmpty(posts)}"><td colspan="5" class="empty-row">아직 글이 없습니다.</td></tr>
+                                <tr th:if="${#lists.isEmpty(posts)}"><td colspan="5" class="empty-row" th:text="${#strings.isEmpty(keyword)} ? '아직 글이 없습니다.' : '검색 결과가 없습니다.'">아직 글이 없습니다.</td></tr>
                                 <tr th:each="post : ${posts}">
                                     <td class="col-num" th:text="${post.id}">1</td>
-                                    <td><a class="post-link" th:href="@{/board/{id}(id=${post.id})}" th:text="${post.title}">제목</a></td>
+                                    <td><a class="post-link" th:href="@{/board/{id}(id=${post.id})}" th:text="${post.title}">제목</a>
+                                        <!-- [10주차] 단계 5 : 댓글 수 (@OneToMany comments 를 넣은 다음에만 쓸 수 있다) -->
+                                        <span th:if="${post.comments.size() > 0}" class="comment-count" th:text="|[${post.comments.size()}]|">[3]</span></td>
                                     <!-- 글 → 작성자(Member) → 이름 : @ManyToOne 덕분에 한 번에 -->
                                     <td class="col-writer" th:text="${post.author.name}">작성자</td>
                                     <td class="col-date" th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-01</td>
@@ -57,6 +75,23 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- [10주차] 단계 1 : 페이지 번호 (화면은 1 부터, 주소의 page 는 0 부터). 검색어·범위를 링크에 붙여 검색 결과의 페이지로 이동 -->
+                    <nav th:if="${page != null and page.totalPages > 0}" class="mt-4"
+                         th:with="base=${pageUrl ?: '/board'},
+                                  q=${#strings.isEmpty(keyword) ? '' : '&keyword=' + #uris.escapeQueryParam(keyword) + '&type=' + type},
+                                  cur=${page.number < page.totalPages ? page.number : page.totalPages - 1},
+                                  start=${cur - 4 > 0 ? cur - 4 : 0},
+                                  end=${start + 9 < page.totalPages - 1 ? start + 9 : page.totalPages - 1}">
+                        <ul class="pagination justify-content-center mb-0">
+                            <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                                <a class="page-link" th:href="@{${base + '?page=' + (page.number - 1) + q}}">이전</a></li>
+                            <li th:each="i : ${#numbers.sequence(start, end)}" class="page-item" th:classappend="${i == page.number} ? 'active'">
+                                <a class="page-link" th:href="@{${base + '?page=' + i + q}}" th:text="${i + 1}">1</a></li>
+                            <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                                <a class="page-link" th:href="@{${base + '?page=' + (page.number + 1) + q}}">다음</a></li>
+                        </ul>
+                    </nav>
                 </div>
             </div>
         </main>

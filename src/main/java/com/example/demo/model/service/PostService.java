@@ -1,9 +1,10 @@
 package com.example.demo.model.service;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,13 +28,28 @@ public class PostService {
 	@Autowired
 	private MemberRepository memberRepository;
 
-	public List<Post> findAll() { // 전체 목록 (최신 글이 위로)
-		return postRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
+	public static final int PAGE_SIZE = 10; // [10주차] 한 페이지에 보여 줄 글 수
+
+	// [10주차] 단계 1·2 : 페이지 목록 + 검색 (검색어가 없으면 전체, page 는 0 부터)
+	// [10주차 연습문제 ②] type = "writer" 이면 작성자 이름으로 검색
+	public Page<Post> findPage(String keyword, String type, int page) {
+		PageRequest pageable = pageRequest(page);
+		if (keyword == null || keyword.isBlank()) { // 앞이 true 면 뒤를 실행하지 않음
+			return postRepository.findAll(pageable);
+		}
+		if ("writer".equals(type)) {
+			return postRepository.searchByWriter(keyword.trim(), pageable);
+		}
+		return postRepository.search(keyword.trim(), pageable); // 검색 결과도 10개씩
 	}
 
-	// [9주차 연습문제 ②] 내가 쓴 글 (최신 글이 위로)
-	public List<Post> findMine(String username) {
-		return postRepository.findByAuthor_UsernameOrderByIdDesc(username);
+	// [10주차 연습문제 ①] 내가 쓴 글도 10개씩
+	public Page<Post> findMine(String username, int page) {
+		return postRepository.findByAuthor_Username(username, pageRequest(page));
+	}
+
+	private PageRequest pageRequest(int page) { // ?page=-1 같은 이상한 값 → 0, 최신 글이 위로
+		return PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
 	}
 
 	public Post write(PostForm form, String username) { // 글쓰기 (작성자 = 로그인한 회원)

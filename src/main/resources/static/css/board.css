@@ -39,3 +39,15 @@ body { background: #f4f6fb; }
 .board-form textarea.form-control { min-height: 280px; }
 .board-form .form-control:focus { border-color: var(--secondary-color); box-shadow: 0 0 0 .2rem rgba(20, 183, 137, .2); }
 .custom-btn { border: 0; }
+
+/* [10주차] 페이지 번호 · 검색 · 댓글 */
+.search-form .form-select { width: auto; }
+.search-form .form-control { width: 180px; }
+.pagination .page-link { color: var(--primary-color); }
+.pagination .page-item.active .page-link { background: var(--primary-color); border-color: var(--primary-color); color: var(--white-color); }
+.comment-count { color: #e05260; font-size: 13px; font-weight: var(--font-weight-bold); margin-left: 4px; }
+.comment-item { border-top: 1px solid var(--border-color); padding: 12px 0; }
+.comment-meta { font-size: 14px; color: var(--p-color); }
+.comment-meta strong { color: var(--dark-color); margin-right: 8px; }
+.comment-content { white-space: pre-wrap; word-break: break-word; margin-top: 4px; color: var(--dark-color); }
+.board-form textarea.comment-input { min-height: 80px; }

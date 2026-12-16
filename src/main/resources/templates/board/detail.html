@@ -13,7 +13,7 @@
         <link th:href="@{/css/board.css}" rel="stylesheet">
     </head>
     <body>
-        <!-- 화면이 기다리는 값 : post (글 1개) -->
+        <!-- 화면이 기다리는 값 : post (글 1개), comments (댓글 목록) -->
         <header class="board-header">
             <div class="container">
                 <a th:href="@{/board}" class="small"><i class="bi-arrow-left me-1"></i>목록으로</a>
@@ -53,6 +53,34 @@
                         </form>
                     </div>
                 </article>
+
+                <!-- [10주차] 단계 3 : 댓글 영역 — 컨트롤러가 comments 를 넘길 때만 나타난다 -->
+                <section id="comments" class="board-card mt-4" th:if="${comments != null}">
+                    <h5 class="mb-3"><i class="bi-chat-dots me-2"></i>댓글 <span class="text-muted" th:text="${#lists.size(comments)}">0</span></h5>
+                    <div th:if="${param.commentError}" class="alert alert-danger py-2"><i class="bi-exclamation-circle me-1"></i> 댓글은 1~500자로 입력하세요.</div>
+                    <div th:if="${param.commentDeleted}" class="alert alert-success py-2"><i class="bi-check-circle me-1"></i> 댓글이 삭제되었습니다.</div>
+
+                    <p th:if="${#lists.isEmpty(comments)}" class="text-muted small">첫 댓글을 남겨 보세요.</p>
+                    <div th:each="c : ${comments}" class="comment-item">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="comment-meta"><strong th:text="${c.author.name}">작성자</strong>
+                                <span th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-01</span></div>
+                            <!-- 삭제 : 본인 또는 관리자 (9주차 글 규칙과 같음, 서버가 CommentService 에서 다시 확인) -->
+                            <form th:if="${#authentication.name == c.author.username}" th:action="@{/board/{p}/comments/{id}/delete(p=${post.id}, id=${c.id})}" method="post" class="m-0">
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-danger">삭제</button></form>
+                            <form sec:authorize="hasRole('ADMIN')" th:unless="${#authentication.name == c.author.username}" th:action="@{/board/{p}/comments/{id}/delete(p=${post.id}, id=${c.id})}" method="post" class="m-0">
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-danger">관리자 삭제</button></form>
+                        </div>
+                        <div class="comment-content" th:text="${c.content}">댓글 내용</div>
+                    </div>
+
+                    <!-- 댓글 쓰기 : 로그인한 사람만 (th:action → CSRF 토큰) -->
+                    <form sec:authorize="isAuthenticated()" th:action="@{/board/{id}/comments(id=${post.id})}" method="post" class="mt-3 board-form">
+                        <textarea name="content" class="form-control comment-input" maxlength="500" placeholder="댓글을 입력하세요 (500자까지)"></textarea>
+                        <div class="text-end mt-2"><button type="submit" class="custom-btn btn btn-sm-custom">댓글 등록</button></div>
+                    </form>
+                    <p sec:authorize="isAnonymous()" class="text-muted small mt-3 mb-0"><a th:href="@{/login}">로그인</a>하면 댓글을 쓸 수 있습니다.</p>
+                </section>
             </div>
         </main>
     </body>

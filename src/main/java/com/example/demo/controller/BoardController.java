@@ -1,15 +1,16 @@
 package com.example.demo.controller;
 
 import java.security.Principal;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.demo.model.domain.Post;
 import com.example.demo.model.dto.PostForm;
+import com.example.demo.model.service.CommentService;
 import com.example.demo.model.service.PostService;
 
 @Controller // 게시판 화면 컨트롤러
@@ -19,16 +20,27 @@ public class BoardController {
 	@Autowired
 	PostService postService;
 
-	@GetMapping // 목록 : GET /board (누구나)
-	public String list(Model model) {
-		List<Post> posts = postService.findAll();
-		model.addAttribute("posts", posts);
+	@Autowired // [10주차] 단계 3
+	CommentService commentService;
+
+	@GetMapping // 목록 : GET /board?page=0&keyword=스프링&type=all (누구나)
+	public String list(@RequestParam(defaultValue = "0") int page,
+			@RequestParam(required = false) String keyword,
+			@RequestParam(defaultValue = "all") String type, Model model) {
+		Page<Post> posts = postService.findPage(keyword, type, page); // 페이지 단위로 10개씩
+		model.addAttribute("posts", posts.getContent()); // 이번 페이지의 글 목록
+		model.addAttribute("page", posts);               // 페이지 정보 → 화면에 번호가 생긴다
+		model.addAttribute("keyword", keyword);          // 검색창에 검색어 유지, 페이지 링크에도 붙인다
+		model.addAttribute("type", type);                // [연습문제 ②] 검색 범위 선택 상자
 		return "board/list";
 	}
 
 	@GetMapping("/my") // [9주차 연습문제 ②] 내가 쓴 글 : GET /board/my (로그인 필요)
-	public String my(Principal principal, Model model) {
-		model.addAttribute("posts", postService.findMine(principal.getName()));
+	public String my(@RequestParam(defaultValue = "0") int page, Principal principal, Model model) {
+		Page<Post> posts = postService.findMine(principal.getName(), page); // [10주차 연습문제 ①] 페이징
+		model.addAttribute("posts", posts.getContent());
+		model.addAttribute("page", posts);
+		model.addAttribute("pageUrl", "/board/my"); // 페이지 링크가 /board/my?page= 로 바뀐다
 		model.addAttribute("listTitle", "내가 쓴 글"); // 목록 화면을 재사용하고 제목만 바꾼다
 		return "board/list";
 	}
@@ -37,6 +49,7 @@ public class BoardController {
 	public String detail(@PathVariable Long id, Model model) {
 		Post post = postService.read(id); // [9주차 연습문제 ①] 조회수 + 1 (없으면 404)
 		model.addAttribute("post", post);
+		model.addAttribute("comments", commentService.findByPost(post)); // [10주차] 단계 3 : 댓글 목록 → 화면에 댓글 영역
 		return "board/detail";
 	}
 
