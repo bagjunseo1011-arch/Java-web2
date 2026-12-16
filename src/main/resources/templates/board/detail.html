@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title th:text="${post.title} + ' - 게시판'">글 보기</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+        <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+        <link th:href="@{/css/bootstrap-icons.css}" rel="stylesheet">
+        <link th:href="@{/css/templatemo-first-portfolio-style.css}" rel="stylesheet">
+        <link th:href="@{/css/board.css}" rel="stylesheet">
+    </head>
+    <body>
+        <!-- 화면이 기다리는 값 : post (글 1개) -->
+        <header class="board-header">
+            <div class="container">
+                <a th:href="@{/board}" class="small"><i class="bi-arrow-left me-1"></i>목록으로</a>
+                <h1 class="mt-1"><i class="bi-chat-square-text me-2"></i>게시판</h1>
+            </div>
+        </header>
+
+        <main class="board-body">
+            <div class="container">
+                <article class="board-card">
+                    <h2 class="post-title" th:text="${post.title}">제목</h2>
+                    <div class="post-meta mb-4 pb-3 border-bottom">
+                        <span><i class="bi-person me-1"></i><span th:text="${post.author.name}">작성자</span>
+                            <span th:if="${#authentication.name == post.author.username}" class="writer-badge ms-1">내 글</span></span>
+                        <span><i class="bi-clock me-1"></i>작성 <span th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-01</span></span>
+                        <span th:if="${post.updatedAt}"><i class="bi-pencil me-1"></i>수정 시간 <span th:text="${#temporals.format(post.updatedAt, 'yyyy-MM-dd HH:mm')}">2026-12-01</span></span>
+                        <span><i class="bi-eye me-1"></i>조회 <span th:text="${post.viewCount}">0</span></span>
+                    </div>
+
+                    <div class="post-content" th:text="${post.content}">내용</div>
+
+                    <div class="d-flex flex-wrap gap-2 justify-content-end mt-4 pt-3 border-top">
+                        <a th:href="@{/board}" class="btn btn-outline-secondary btn-sm-custom"><i class="bi-list-ul me-1"></i>목록</a>
+
+                        <!-- 화면에서 버튼 숨기기 (1차) : 서버의 본인 확인(PostService.checkWriter)이 진짜 잠금 -->
+                        <th:block th:if="${#authentication.name == post.author.username}">
+                            <a th:href="@{/board/{id}/edit(id=${post.id})}" class="btn btn-outline-primary btn-sm-custom"><i class="bi-pencil me-1"></i>수정</a>
+                            <form th:action="@{/board/{id}/delete(id=${post.id})}" method="post" class="m-0" onsubmit="return confirm('글을 삭제할까요?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm-custom"><i class="bi-trash me-1"></i>삭제</button>
+                            </form>
+                        </th:block>
+
+                        <!-- 관리자는 남의 글도 삭제 가능 (수정은 본인만) -->
+                        <form sec:authorize="hasRole('ADMIN')" th:unless="${#authentication.name == post.author.username}"
+                              th:action="@{/board/{id}/delete(id=${post.id})}" method="post" class="m-0" onsubmit="return confirm('관리자 권한으로 삭제할까요?');">
+                            <button type="submit" class="btn btn-danger btn-sm-custom"><i class="bi-shield-lock me-1"></i>관리자 삭제</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </main>
+    </body>
+</html>

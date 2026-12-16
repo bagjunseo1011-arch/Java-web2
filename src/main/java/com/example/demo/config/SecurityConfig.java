@@ -39,6 +39,7 @@ public class SecurityConfig {
 					"/detailed_security.html", "/detailed_game.html").permitAll()
 				.requestMatchers("/css/**", "/js/**", "/images/**", "/fonts/**").permitAll()
 				.requestMatchers("/api/hello").permitAll() // [7주차] 첫 번째 API : 누구나
+				.requestMatchers("/board", "/board/{id:\\d+}").permitAll() // [9주차] 게시판 목록·상세 : 누구나 ({id:\d+} = 숫자만 → /board/write 는 로그인 필요)
 				.requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN") // [6주차] 관리자만 + [7주차] 관리자 API
 				.requestMatchers("/testdb").hasAnyRole("ADMIN", "MANAGER") // [6주차 연습문제 ②] USER 는 403
 				.anyRequest().authenticated()) // 나머지 : 로그인 필요

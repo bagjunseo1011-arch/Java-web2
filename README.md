@@ -2,6 +2,26 @@
 
 미디어소프트웨어학과 20230990 박준서
 
+## 9주차 - 게시판(CRUD) + 본인 확인 완료
+
+글쓰기·목록·상세·수정·삭제를 만들고, 서버에서 "이 글의 작성자가 맞나?"를 확인해 남의 글 수정·삭제를 막았습니다.
+
+- [Post.java : 글 엔티티 (작성자 @ManyToOne)](src/main/java/com/example/demo/model/domain/Post.java) / [PostForm.java](src/main/java/com/example/demo/model/dto/PostForm.java) / [PostRepository.java](src/main/java/com/example/demo/model/repository/PostRepository.java)
+- [PostService.java : 글쓰기, 404, 본인 확인(checkWriter), 관리자 삭제](src/main/java/com/example/demo/model/service/PostService.java)
+- [BoardController.java : /board 목록·상세·글쓰기·수정·삭제](src/main/java/com/example/demo/controller/BoardController.java)
+- [board/list.html](src/main/resources/templates/board/list.html) · [detail.html](src/main/resources/templates/board/detail.html) · [form.html](src/main/resources/templates/board/form.html) · [error/404.html](src/main/resources/templates/error/404.html) · [board.css](src/main/resources/static/css/board.css)
+
+### 9주차 작업 내용
+- 작성자는 화면에서 받지 않고 로그인한 사람으로 서버가 정한다 (`PostForm`에 author 없음 → 남의 이름으로 글쓰기 방지)
+- 글 ↔ 회원은 `@ManyToOne` + 외래 키 `member_id`, `fetch = LAZY`
+- 목록·상세는 누구나(`/board`, `/board/{id:\d+}`), 쓰기·수정·삭제는 로그인
+- 없는 글 → `ResponseStatusException(404)` → `error/404.html`
+- 본인 확인 : 수정은 본인만, 삭제는 본인 또는 관리자. 다르면 `AccessDeniedException` → 403 (버튼 숨김 + 서버 확인 = 이중 확인)
+- 연습문제 ① 조회수 : 상세를 열 때마다 `viewCount + 1` (`PostService.read`)
+- 연습문제 ② 내가 쓴 글 : `GET /board/my`, 리포지토리 메서드 이름 `findByAuthor_UsernameOrderByIdDesc`
+
+> 9~13주차 제공 화면(templates · css · js)은 PC에 받아 둔 파일이 없어서, PDF에 적힌 "화면이 기다리는 값" 약속에 맞춰 직접 만들었습니다.
+
 ## 중간고사 정리 (2~7주차)
 
 2학기 전반부에는 스프링 부트 프로젝트 하나를 매주 키워 가며 포트폴리오 화면 → DB 연동 → 로그인 → 권한 → REST API까지 만들었습니다.
